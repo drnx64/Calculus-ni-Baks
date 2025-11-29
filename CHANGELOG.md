@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.9d ]
+
+**⬩ refactor**
+
+- rename index.html to index2.html
+
+---
+
 ## [ v0.0.8 ]
 
 **⬩ whats new**
