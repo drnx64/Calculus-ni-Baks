@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.8 ]
+
+**⬩ whats new**
+
+- add index1.html for redirecting user
+
+---
+
 ## [ v0.0.7 ]
 
 **⬩ whats new**
