@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.16 ]
+
+**⬩ refactor**
+
+- clean up gradingperiod props and ensure delete icon visibility
+
+---
+
 ## [ v0.0.15 ]
 
 **⬩ whats new**
