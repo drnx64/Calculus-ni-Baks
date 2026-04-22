@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.19 ]
+
+**⬩ whats new**
+
+- implement save image with mathematical proof and refactor navigation to mainlayout
+
+---
+
 ## [ v0.0.18 ]
 
 **⬩ whats new**
