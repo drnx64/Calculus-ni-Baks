@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.15 ]
+
+**⬩ whats new**
+
+- enhance laptop responsiveness and implement global metrics
+
+---
+
 ## [ v0.0.14 ]
 
 **⬩ bug fixes**
