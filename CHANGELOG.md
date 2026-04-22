@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.2 ]
+
+**⬩ whats new**
+
+- add shout out section and fix calculation logic with updated ui proofs
+
+---
+
 ## [ v0.1.1 ]
 
 **⬩ whats new**
