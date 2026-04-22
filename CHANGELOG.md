@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.17 ]
+
+**⬩ whats new**
+
+- implement inline calculations proof, laptop layout, and dynamic weights
+
+---
+
 ## [ v0.0.16 ]
 
 **⬩ refactor**
