@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.21 ]
+
+**⬩ refactor**
+
+- update developer links, branding to @chqrlzz, and layout improvements
+
+---
+
 ## [ v0.0.20 ]
 
 **⬩ bug fixes**
