@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.14 ]
+
+**⬩ bug fixes**
+
+- faq display crash and ui refinements in gradingperiod
+
+---
+
 ## [ v0.0.13 ]
 
 **⬩ whats new**
