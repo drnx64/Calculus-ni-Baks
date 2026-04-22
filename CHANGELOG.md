@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.20 ]
+
+**⬩ bug fixes**
+
+- rename faqpage to supportpage to resolve referenceerror and update author
+
+---
+
 ## [ v0.0.19 ]
 
 **⬩ whats new**
