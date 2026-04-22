@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.22 ]
+
+**⬩ refactor**
+
+- rename faqpage.tsx to supportpage.tsx to match component name
+
+---
+
 ## [ v0.0.21 ]
 
 **⬩ refactor**
