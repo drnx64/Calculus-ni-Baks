@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.18 ]
+
+**⬩ whats new**
+
+- standardise border radius, fix laptop responsiveness, and reinstate general metrics
+
+---
+
 ## [ v0.0.17 ]
 
 **⬩ whats new**
