@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.13 ]
+
+**⬩ whats new**
+
+- implement modern mobile-first ui with dynamic quizzes and ecosystem menu
+
+---
+
 ## [ v0.0.12e ]
 
 ---
