@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.3 ]
+
+**⬩ bug fixes**
+
+- add vercel.json with spa rewrite rules for direct navigation support
+
+---
+
 ## [ v0.1.2 ]
 
 **⬩ whats new**
