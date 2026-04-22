@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.1 ]
+
+**⬩ whats new**
+
+- improve ui/ux with avatar update, nav auto-close, and input autofocus on container click
+
+---
+
 ## [ v0.1.0 ]
 
 **⬩ whats new**
