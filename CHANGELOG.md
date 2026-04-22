@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.0 ]
+
+**⬩ whats new**
+
+- integrate katex mathematical proof in save image transcript
+
+---
+
 ## [ v0.0.22 ]
 
 **⬩ refactor**
