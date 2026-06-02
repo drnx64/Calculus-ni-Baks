@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.6 ]
+
+**⬩ bug fixes**
+
+- resolve katex crash, streamline subjects, and integrate discord crashlytics v2.1.0
+
+---
+
 ## [ v0.1.5 ]
 
 **⬩ whats new**
