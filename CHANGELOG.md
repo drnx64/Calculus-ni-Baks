@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.5 ]
+
+**⬩ whats new**
+
+- expand grading registry with comprehensive subject-specific rules v1.6.0
+
+---
+
 ## [ v0.1.4b ]
 
 ---
