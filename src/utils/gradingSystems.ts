@@ -1,5 +1,4 @@
 
-
 export type GradingFormulaType = 'sir-baks' | 'linear' | 'base-50' | 'base-60' | 'zero-based';
 
 export interface GradingComponent {
@@ -28,52 +27,62 @@ export interface GradingTemplate {
 
 export const GRADING_TEMPLATES: GradingTemplate[] = [
   {
-    id: 'diff-cal-distura',
+    id: 'diff-cal',
     name: 'Diff Cal',
-    description: 'Differential Calculus (Distura): Sir Baks System. Passing: 75%.',
-    passingGrade: 75,
-    periodRatios: { midterm: 0.3, finals: 0.7 },
-    defaultComponents: [
-      { id: 'quiz', name: 'Quizzes', weight: 0.35, score: null, maxScore: 100, formulaType: 'sir-baks', isAverage: true, subScores: [null, null], subMaxScores: [100, 100] },
-      { id: 'exam', name: 'Major Exam', weight: 0.45, score: null, maxScore: 100, formulaType: 'sir-baks' },
-      { id: 'attendance', name: 'Attendance', weight: 0.10, score: 10, maxScore: 10, formulaType: 'linear' },
-      { id: 'problem-set', name: 'Problem Set', weight: 0.10, score: 10, maxScore: 10, formulaType: 'linear' },
-    ]
-  },
-  {
-    id: 'integral-cal-distura',
-    name: 'Integral Cal',
-    description: 'Integral Calculus (Distura): Sir Baks System. Passing: 75%.',
-    passingGrade: 75,
-    periodRatios: { midterm: 0.3, finals: 0.7 },
-    defaultComponents: [
-      { id: 'quiz', name: 'Quizzes', weight: 0.35, score: null, maxScore: 100, formulaType: 'sir-baks', isAverage: true, subScores: [null, null], subMaxScores: [100, 100] },
-      { id: 'exam', name: 'Major Exam', weight: 0.45, score: null, maxScore: 100, formulaType: 'sir-baks' },
-      { id: 'attendance', name: 'Attendance', weight: 0.10, score: 10, maxScore: 10, formulaType: 'linear' },
-      { id: 'problem-set', name: 'Problem Set', weight: 0.10, score: 10, maxScore: 10, formulaType: 'linear' },
-    ]
-  },
-  {
-    id: 'cmat-borbon',
-    name: 'CMAT',
-    description: 'Const Materials (Borbon): Zero-Based. Passing: 50%.',
+    description: 'Differential Calculus: Zero-Based. Passing: 50%.',
     passingGrade: 50,
-    periodRatios: { midterm: 0.3, finals: 0.7 },
+    periodRatios: { midterm: 0.5, finals: 0.5 },
     defaultComponents: [
       { id: 'quiz', name: 'Quizzes', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear', isAverage: true, subScores: [null], subMaxScores: [100] },
-      { id: 'exam', name: 'Major Exam', weight: 0.50, score: null, maxScore: 100, formulaType: 'linear' },
-      { id: 'problem-set', name: 'Problem Set', weight: 0.10, score: null, maxScore: 100, formulaType: 'linear' },
+      { id: 'exam', name: 'Major Exam', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear' },
+      { id: 'problem-set', name: 'Problem Set', weight: 0.20, score: null, maxScore: 100, formulaType: 'linear' },
     ]
   },
   {
-    id: 'strema-cabanus',
-    name: 'Strema',
-    description: 'Mechanics of Deformable Bodies (Cabanus): Zero-Based. Passing: 60%.',
-    passingGrade: 60,
-    periodRatios: { midterm: 0.3, finals: 0.7 },
+    id: 'integral-cal',
+    name: 'Integral Cal',
+    description: 'Integral Calculus: Zero-Based. Passing: 50%.',
+    passingGrade: 50,
+    periodRatios: { midterm: 0.5, finals: 0.5 },
     defaultComponents: [
-      { id: 'quiz', name: 'Quizzes', weight: 0.30, score: null, maxScore: 100, formulaType: 'linear', isAverage: true, subScores: [null], subMaxScores: [100] },
-      { id: 'exam', name: 'Major Exam', weight: 0.50, score: null, maxScore: 100, formulaType: 'linear' },
+      { id: 'quiz', name: 'Quizzes', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear', isAverage: true, subScores: [null], subMaxScores: [100] },
+      { id: 'exam', name: 'Major Exam', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear' },
+      { id: 'problem-set', name: 'Problem Set', weight: 0.20, score: null, maxScore: 100, formulaType: 'linear' },
+    ]
+  },
+  {
+    id: 'cmat',
+    name: 'CMAT',
+    description: 'Construction Materials: Zero-Based. Passing: 50%.',
+    passingGrade: 50,
+    periodRatios: { midterm: 0.5, finals: 0.5 },
+    defaultComponents: [
+      { id: 'quiz', name: 'Quizzes', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear', isAverage: true, subScores: [null], subMaxScores: [100] },
+      { id: 'exam', name: 'Major Exam', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear' },
+      { id: 'problem-set', name: 'Problem Set', weight: 0.20, score: null, maxScore: 100, formulaType: 'linear' },
+    ]
+  },
+  {
+    id: 'strema',
+    name: 'Strema',
+    description: 'Strength of Materials: Zero-Based. Passing: 50%.',
+    passingGrade: 50,
+    periodRatios: { midterm: 0.5, finals: 0.5 },
+    defaultComponents: [
+      { id: 'quiz', name: 'Quizzes', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear', isAverage: true, subScores: [null], subMaxScores: [100] },
+      { id: 'exam', name: 'Major Exam', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear' },
+      { id: 'problem-set', name: 'Problem Set', weight: 0.20, score: null, maxScore: 100, formulaType: 'linear' },
+    ]
+  },
+  {
+    id: 'structural-theory',
+    name: 'Theory',
+    description: 'Structural Theory: Zero-Based. Passing: 50%.',
+    passingGrade: 50,
+    periodRatios: { midterm: 0.5, finals: 0.5 },
+    defaultComponents: [
+      { id: 'quiz', name: 'Quizzes', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear', isAverage: true, subScores: [null], subMaxScores: [100] },
+      { id: 'exam', name: 'Major Exam', weight: 0.40, score: null, maxScore: 100, formulaType: 'linear' },
       { id: 'problem-set', name: 'Problem Set', weight: 0.20, score: null, maxScore: 100, formulaType: 'linear' },
     ]
   }
@@ -84,13 +93,13 @@ export const calculateComponentScore = (component: GradingComponent): number => 
 
   if (component.isAverage && component.subScores && component.subMaxScores) {
     const validPairs = component.subScores.map((s, i) => ({ s, m: component.subMaxScores![i] }))
-      .filter(p => p.s !== null && p.m !== null && p.m !== 0);
+      .filter(p => p.s !== null && p.m !== null && p.m > 0);
     
     if (validPairs.length > 0) {
       const sums = validPairs.reduce((acc, p) => acc + (p.s! / p.m!), 0);
       percentage = sums / validPairs.length;
     }
-  } else if (component.score !== null && component.maxScore !== null && component.maxScore !== 0) {
+  } else if (component.score !== null && component.maxScore !== null && component.maxScore > 0) {
     percentage = component.score / component.maxScore;
   }
 
@@ -114,7 +123,7 @@ export const getFormulaLatex = (component: GradingComponent): string => {
 
   if (component.isAverage && component.subScores && component.subMaxScores) {
     const validPairs = component.subScores.map((s, i) => ({ s, m: component.subMaxScores![i] }))
-      .filter(p => p.s !== null && p.m !== null && p.m !== 0);
+      .filter(p => p.s !== null && p.m !== null && p.m > 0);
     
     if (validPairs.length > 0) {
       const avg = (validPairs.reduce((acc, p) => acc + (p.s! / p.m!), 0) / validPairs.length) * 100;

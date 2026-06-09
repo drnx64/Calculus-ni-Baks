@@ -81,48 +81,31 @@ const ModernGradeCalculator = forwardRef<{ scrollToSettings: () => void }, {}>((
       let updatedCourses = [...savedCourses];
       let needsSaving = false;
 
-      // 1. Ensure all 4 core templates are represented
+      // 1. Ensure all core templates are represented
       GRADING_TEMPLATES.forEach(template => {
         const hasCore = updatedCourses.some(c => c.templateId === template.id);
         if (!hasCore) {
-           // Try to find a legacy course to convert before creating new
-           const legacyIndex = updatedCourses.findIndex(c => 
-             !c.templateId && (c.name.includes("Calculus") || c.name === "New Course" || c.name === "General Calculus")
-           );
-
-           if (legacyIndex !== -1 && !GRADING_TEMPLATES.some(t => t.name === updatedCourses[legacyIndex].name)) {
-              // Convert legacy to this template
-              updatedCourses[legacyIndex] = {
-                 ...updatedCourses[legacyIndex],
-                 name: template.name,
-                 templateId: template.id,
-                 passingGrade: template.passingGrade,
-                 midtermComponents: updatedCourses[legacyIndex].midtermComponents || JSON.parse(JSON.stringify(template.defaultComponents)),
-                 finalsComponents: updatedCourses[legacyIndex].finalsComponents || JSON.parse(JSON.stringify(template.defaultComponents))
-              };
-           } else {
-              // Add fresh core subject
-              const newCourse: CourseData = {
-                 id: crypto.randomUUID(),
-                 name: template.name,
-                 templateId: template.id,
-                 passingGrade: template.passingGrade,
-                 midtermComponents: JSON.parse(JSON.stringify(template.defaultComponents)),
-                 finalsComponents: JSON.parse(JSON.stringify(template.defaultComponents)),
-                 settings: {
-                   midtermWeight: template.periodRatios.midterm,
-                   finalsWeight: template.periodRatios.finals,
-                   targetGrade: 75
-                 },
-                 lastModified: new Date().toISOString()
-              };
-              updatedCourses.push(newCourse);
-           }
+           // Add fresh core subject
+           const newCourse: CourseData = {
+              id: crypto.randomUUID(),
+              name: template.name,
+              templateId: template.id,
+              passingGrade: template.passingGrade,
+              midtermComponents: JSON.parse(JSON.stringify(template.defaultComponents)),
+              finalsComponents: JSON.parse(JSON.stringify(template.defaultComponents)),
+              settings: {
+                midtermWeight: template.periodRatios.midterm,
+                finalsWeight: template.periodRatios.finals,
+                targetGrade: 75
+              },
+              lastModified: new Date().toISOString()
+           };
+           updatedCourses.push(newCourse);
            needsSaving = true;
         }
       });
 
-      // 2. Final Sync: Ensure names and thresholds match templates exactly for core IDs
+      // 2. Sync core subjects: Ensure names and thresholds match templates exactly for core IDs
       updatedCourses = updatedCourses.map(c => {
          const template = GRADING_TEMPLATES.find(t => t.id === c.templateId);
          if (template) {
@@ -134,26 +117,29 @@ const ModernGradeCalculator = forwardRef<{ scrollToSettings: () => void }, {}>((
          return c;
       });
 
-      // 3. Cleanup: Remove any remaining legacy "General Calculus" or "New Course" that isn't a core subject
+      // 3. Cleanup: Remove subjects whose templates are no longer in GRADING_TEMPLATES
       const finalCourses = updatedCourses.filter(c => {
-         const isGeneric = c.name === "General Calculus" || c.name === "New Course";
-         const isCore = GRADING_TEMPLATES.some(t => t.id === c.templateId);
-         return !isGeneric || isCore;
+         const isStillCore = GRADING_TEMPLATES.some(t => t.id === c.templateId);
+         const isCustom = !c.templateId; // Allow user-created subjects
+         return isStillCore || isCustom;
       });
 
-      if (finalCourses.length !== savedCourses.length) needsSaving = true;
+      if (finalCourses.length !== updatedCourses.length) needsSaving = true;
 
       if (needsSaving || savedCourses.length === 0) {
         setCourses(finalCourses);
         saveCourses(finalCourses);
         const validActiveId = savedActiveId && finalCourses.find(c => c.id === savedActiveId) 
           ? savedActiveId 
-          : finalCourses[0].id;
-        setActiveCourseIdState(validActiveId);
-        setActiveCourseId(validActiveId);
+          : (finalCourses[0]?.id || null);
+        
+        if (validActiveId) {
+          setActiveCourseIdState(validActiveId);
+          setActiveCourseId(validActiveId);
+        }
       } else {
         setCourses(finalCourses);
-        setActiveCourseIdState(savedActiveId || finalCourses[0].id);
+        setActiveCourseIdState(savedActiveId || (finalCourses[0]?.id || null));
       }
       
       setIsLoading(false);
@@ -299,180 +285,155 @@ const ModernGradeCalculator = forwardRef<{ scrollToSettings: () => void }, {}>((
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-background selection:bg-primary/20">
-      {/* Sticky Header Status */}
-      <header className="w-full bg-background/60 backdrop-blur-xl border-b border-primary/10 p-4 shrink-0 shadow-sm">
-        <div className="max-w-md mx-auto flex items-center justify-between lg:max-w-none">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Live Grade</span>
-            <div className="flex items-baseline gap-1">
-              <span className={`text-4xl font-black ${gradeColor} tabular-nums tracking-tighter lg:text-5xl`}>{naturalRound(finalGrade)}</span>
-              <span className="text-xs font-bold text-muted-foreground/50">%</span>
+      {/* Dynamic Header */}
+      <header className="w-full bg-background/40 backdrop-blur-2xl border-b border-primary/5 p-4 shrink-0 shadow-[0_1px_3px_rgba(0,0,0,0.05)] z-50">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-5 lg:gap-10">
+            <div className="flex flex-col items-start">
+              <span className="text-[9px] font-black text-primary/60 uppercase tracking-[0.25em] mb-0.5">Performance Index</span>
+              <div className="flex items-baseline gap-1.5">
+                <span className={`text-5xl font-black ${gradeColor} tabular-nums tracking-tighter lg:text-7xl transition-all duration-500`}>
+                  {naturalRound(finalGrade)}
+                </span>
+                <span className="text-sm font-bold opacity-30">%</span>
+              </div>
+            </div>
+            
+            <div className="hidden sm:flex flex-col border-l border-primary/10 pl-6 lg:pl-10 h-12 justify-center">
+              <span className="text-[9px] font-black text-muted-foreground/50 uppercase tracking-[0.2em] mb-0.5">GPE Scale</span>
+              <span className={`text-2xl font-black ${gradeColor} tabular-nums tracking-tighter lg:text-4xl`}>{gpe}</span>
             </div>
           </div>
           
-          <div className="hidden lg:flex flex-col items-center gap-2 flex-1 justify-center px-12">
-             <div className="flex items-center gap-12">
+          <div className="hidden md:flex flex-col items-center gap-3 px-8 flex-1 max-w-sm">
+             <div className="flex items-center justify-between w-full px-2">
                <div className="flex flex-col items-center">
-                 <span className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Midterm</span>
-                 <span className={`font-mono text-xl font-bold ${midtermGrade < passingGrade ? 'text-destructive' : 'text-foreground'}`}>{midtermGrade.toFixed(1)}%</span>
+                 <span className="text-[8px] font-black uppercase text-muted-foreground/60 tracking-widest">Midterm</span>
+                 <span className={`font-mono text-lg font-bold ${midtermGrade < passingGrade ? 'text-destructive' : 'text-foreground'}`}>{midtermGrade.toFixed(1)}%</span>
                </div>
                <div className="flex flex-col items-center">
-                 <span className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Finals</span>
-                 <span className={`font-mono text-xl font-bold ${finalsGrade < passingGrade ? 'text-destructive' : 'text-foreground'}`}>{finalsGrade.toFixed(1)}%</span>
+                 <span className="text-[8px] font-black uppercase text-muted-foreground/60 tracking-widest">Finals</span>
+                 <span className={`font-mono text-lg font-bold ${finalsGrade < passingGrade ? 'text-destructive' : 'text-foreground'}`}>{finalsGrade.toFixed(1)}%</span>
                </div>
              </div>
-             <div className="w-full max-w-xs space-y-1">
-               <Progress value={finalGrade} className="h-1.5 bg-primary/10" />
-               <div className="flex justify-between text-[7px] font-black uppercase opacity-40"><span>0</span><span>Passing Threshold: {passingGrade}%</span><span>100</span></div>
+             <div className="w-full space-y-1.5">
+               <Progress value={finalGrade} className="h-1.5 bg-primary/5 ring-1 ring-primary/5" />
+               <div className="flex justify-between text-[7px] font-black uppercase opacity-30 tracking-tighter">
+                  <span>Regression</span>
+                  <span>Threshold: {passingGrade}%</span>
+                  <span>Peak</span>
+               </div>
              </div>
           </div>
 
-          <div className="flex flex-col items-end">
-            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Scale GPE</span>
-            <span className={`text-2xl font-black ${gradeColor} tabular-nums tracking-tighter lg:text-3xl`}>{gpe}</span>
+          <div className="flex items-center gap-2">
+             <TooltipProvider>
+                <Tooltip>
+                   <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" onClick={handleSaveImage} disabled={isExporting} className="rounded-2xl w-11 h-11 hover:bg-primary/5 active:scale-90 transition-all group">
+                        <Share2 className={`w-5 h-5 text-primary/70 group-hover:text-primary ${isExporting ? 'animate-pulse' : ''}`} />
+                      </Button>
+                   </TooltipTrigger>
+                   <TooltipContent className="bg-primary text-primary-foreground font-black text-[10px] rounded-xl px-4 py-2 border-none shadow-xl">GENERATE TRANSCRIPT ✨</TooltipContent>
+                </Tooltip>
+             </TooltipProvider>
+
+             <Button variant="ghost" size="icon" onClick={() => setConfigOpen(true)} className="rounded-2xl w-11 h-11 hover:bg-primary/5 active:scale-90 transition-all group">
+                <Settings className="w-5 h-5 text-primary/70 group-hover:text-primary" />
+             </Button>
           </div>
         </div>
       </header>
 
-      {/* Subject Stream Tabs */}
-      <div className="w-full bg-muted/30 border-b border-primary/5 px-4 py-2 shrink-0">
-        <ScrollArea className="w-full" orientation="horizontal">
-          <div className="flex items-center gap-2 pb-2">
-            {courses.map(course => (
-              <Button
-                key={course.id}
-                variant={activeCourseId === course.id ? "default" : "ghost"}
-                size="sm"
-                onClick={() => { setActiveCourseIdState(course.id); setActiveCourseId(course.id); }}
-                className={`rounded-full px-5 h-9 text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all ${activeCourseId === course.id ? 'shadow-lg shadow-primary/20 scale-105' : 'text-muted-foreground/60 hover:bg-primary/5'}`}
+      {/* Registry Navigation */}
+      <div className="w-full bg-muted/[0.15] border-b border-primary/[0.03] px-4 py-3 shrink-0">
+        <div className="max-w-6xl mx-auto">
+          <ScrollArea className="w-full" orientation="horizontal">
+            <div className="flex items-center gap-2.5 pb-2">
+              {courses.map(course => (
+                <Button
+                  key={course.id}
+                  variant={activeCourseId === course.id ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => { setActiveCourseIdState(course.id); setActiveCourseId(course.id); }}
+                  className={`rounded-xl px-7 h-11 text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${activeCourseId === course.id ? 'shadow-[0_8px_20px_rgba(var(--primary),0.25)] scale-105 ring-2 ring-primary/10' : 'text-muted-foreground/50 hover:bg-primary/5 hover:text-primary/70'}`}
+                >
+                  {course.name}
+                </Button>
+              ))}
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={() => setConfigOpen(true)}
+                className="rounded-xl w-11 h-11 border-primary/10 bg-background/40 hover:bg-primary/5 shrink-0 transition-transform active:scale-90"
               >
-                {course.name}
+                <Plus className="w-4 h-4 text-primary/60" />
               </Button>
-            ))}
-            <Button 
-              variant="outline" 
-              size="icon" 
-              onClick={() => setConfigOpen(true)}
-              className="rounded-full w-9 h-9 border-primary/10 bg-background/50 hover:bg-primary/5 shrink-0"
-            >
-              <Plus className="w-4 h-4 text-primary" />
-            </Button>
-          </div>
-        </ScrollArea>
+            </div>
+          </ScrollArea>
+        </div>
       </div>
 
       <ScrollArea className="flex-1">
-        <main className="p-4 lg:p-12 pb-32">
-          <div className="max-w-5xl mx-auto space-y-12">
-            {/* Weight Validation Alerts */}
-            {(!isMidtermWeightValid || !isFinalsWeightValid) && (
-              <Alert variant="destructive" className="rounded-2xl border-destructive/20 bg-destructive/10 animate-pulse">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="font-black text-xs uppercase tracking-widest">Weight Distribution Error</AlertTitle>
-                <AlertDescription className="text-xs font-medium opacity-80">
-                  {!isMidtermWeightValid && `Midterm weights sum to ${(midtermWeightTotal * 100).toFixed(0)}% (must be 100%). `}
-                  {!isFinalsWeightValid && `Finals weights sum to ${(finalsWeightTotal * 100).toFixed(0)}% (must be 100%).`}
-                  Adjust components in configuration.
-                </AlertDescription>
+        <main className="p-4 lg:p-14 lg:pt-10 pb-40">
+          <div className="max-w-6xl mx-auto space-y-10 lg:space-y-14">
+            {/* Contextual Alerts */}
+            <div className="grid grid-cols-1 gap-6">
+              <Alert className="rounded-3xl border-primary/20 bg-primary/[0.02] border-dashed overflow-hidden relative group py-6 px-8">
+                <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-[0.07] transition-all duration-700 pointer-events-none">
+                  <Calculator className="h-32 w-32 -mr-10 -mt-10 rotate-[20deg]" />
+                </div>
+                <div className="flex items-start gap-4">
+                  <div className="mt-1 bg-primary/10 p-2 rounded-xl">
+                    <AlertCircle className="h-4 w-4 text-primary animate-pulse" />
+                  </div>
+                  <div className="space-y-1 relative z-10">
+                    <AlertTitle className="font-black text-[11px] uppercase tracking-[0.2em] text-primary/80">Academic Disclaimer</AlertTitle>
+                    <AlertDescription className="text-[11px] font-medium opacity-60 leading-relaxed max-w-3xl">
+                      This computation engine is a predictive tool. Actual grade points may vary based on specific curving algorithms, rounding policies, and discrete professor adjustments.
+                    </AlertDescription>
+                  </div>
+                </div>
               </Alert>
-            )}
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-5">
-                <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center border border-primary/30 shadow-sm animate-fade-in">
-                  <LayoutGrid className="w-7 h-7 text-primary" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-black tracking-tight leading-none lg:text-4xl text-foreground">{activeCourse.name}</h1>
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Active Calculator Stream</span>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <TooltipProvider>
-                  <Tooltip defaultOpen>
-                    <TooltipTrigger asChild>
-                      <Button variant="outline" size="icon" onClick={handleSaveImage} disabled={isExporting} className="rounded-2xl w-12 h-12 border-primary/20 active:scale-95 transition-all bg-primary/5 hover:bg-primary/20 shadow-sm group">
-                        <Share2 className={`w-5 h-5 text-primary group-hover:scale-110 transition-transform ${isExporting ? 'animate-pulse' : ''}`} />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-primary text-primary-foreground font-black text-[10px] rounded-xl px-4 py-2 border-none">SHARE YOUR ACADEMIC SUCCESS! ✨</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-
-                <Drawer open={configOpen} onOpenChange={setConfigOpen}>
-                  <DrawerTrigger asChild>
-                    <Button variant="secondary" size="icon" className="rounded-2xl w-12 h-12 bg-muted border border-primary/10 hover:bg-muted/80 shadow-sm">
-                      <Settings className="w-6 h-6 text-primary" />
-                    </Button>
-                  </DrawerTrigger>
-                  <DrawerContent className="rounded-t-[2.5rem] border-primary/10 h-[90vh] bg-background">
-                    <DrawerHeader><DrawerTitle className="text-center font-black uppercase tracking-[0.2em] text-xs text-muted-foreground mt-2">Configuration Settings</DrawerTitle></DrawerHeader>
-                    <ScrollArea className="p-8 h-full">
-                      <div className="max-w-md mx-auto space-y-12 pb-20">
-                        <div className="space-y-4">
-                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Course Selection</Label>
-                          <CourseSelector courses={courses} activeCourseId={activeCourseId} onCourseSelect={(id) => { setActiveCourseIdState(id); setActiveCourseId(id); }} onCourseCreate={(c) => setCourses([...courses, c])} onCourseDelete={(id) => setCourses(courses.filter(c => c.id !== id))} onCourseUpdate={(c) => setCourses(courses.map(cur => cur.id === c.id ? c : cur))} />
-                        </div>
-
-                        <div className="space-y-4">
-                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary px-1 text-center block">Target Grade %</Label>
-                          <div className="bg-primary/10 p-8 rounded-[2rem] border border-primary/20 text-center space-y-6 shadow-inner">
-                            <div className="text-6xl font-black text-primary tabular-nums tracking-tighter">{activeCourse.settings.targetGrade}%</div>
-                            <div className="flex items-center justify-center gap-8">
-                              <Button variant="outline" size="icon" className="rounded-full w-14 h-14 border-primary/20 bg-background hover:bg-primary/5 shadow-sm" onClick={() => updateCourse({...activeCourse, settings: {...activeCourse.settings, targetGrade: activeCourse.settings.targetGrade - 1}})}><Minus className="w-5 h-5 text-primary" /></Button>
-                              <Button variant="outline" size="icon" className="rounded-full w-14 h-14 border-primary/20 bg-background hover:bg-primary/5 shadow-sm" onClick={() => updateCourse({...activeCourse, settings: {...activeCourse.settings, targetGrade: activeCourse.settings.targetGrade + 1}})}><Plus className="w-5 h-5 text-primary" /></Button>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-4">
-                          <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Period Balance</Label>
-                          <Card className="rounded-[2rem] border-primary/10 bg-muted/30 shadow-sm">
-                            <CardContent className="p-8 space-y-10">
-                              <div className="space-y-6">
-                                <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase tracking-widest text-primary">Midterm Contribution</span><span className="text-xs font-mono font-black">{Math.round(activeCourse.settings.midtermWeight * 100)}%</span></div>
-                                <Slider value={[activeCourse.settings.midtermWeight * 100]} max={100} min={0} step={5} onValueChange={(v) => handleWeightChange('midtermWeight', v[0])} className="py-2" />
-                                <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase tracking-widest text-primary">Finals Contribution</span><span className="text-xs font-mono font-black">{Math.round(activeCourse.settings.finalsWeight * 100)}%</span></div>
-                                <Slider value={[activeCourse.settings.finalsWeight * 100]} max={100} min={0} step={5} onValueChange={(v) => handleWeightChange('finalsWeight', v[0])} className="py-2" />
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </div>
-                        
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="outline" className="w-full h-16 rounded-2xl font-black uppercase tracking-widest text-[10px] gap-2 border-primary/10 hover:bg-destructive/10 hover:text-destructive transition-colors"><History className="w-4 h-4" /> Reset Course Logic</Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent className="rounded-[2rem] border-destructive/10">
-                            <AlertDialogHeader>
-                              <AlertDialogTitle className="font-black text-destructive">Wipe All Data?</AlertDialogTitle>
-                              <AlertDialogDescription className="font-medium text-muted-foreground/80">
-                                This will delete ALL your current scores and restore the default subject registry (Diff Cal, Integral Cal, CMAT, and Strema). This cannot be undone.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel className="rounded-xl text-[10px] font-black uppercase tracking-widest border-none hover:bg-muted shadow-none">Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={handleHardReset} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl font-black uppercase tracking-widest text-[10px] px-6 shadow-sm shadow-destructive/20 transition-all active:scale-95">Reset Registry</AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </ScrollArea>
-                  </DrawerContent>
-                </Drawer>
-              </div>
+              {(!isMidtermWeightValid || !isFinalsWeightValid) && (
+                <Alert variant="destructive" className="rounded-3xl border-destructive/20 bg-destructive/[0.03] py-6 px-8 animate-in fade-in slide-in-from-top-4">
+                  <div className="flex items-start gap-4">
+                    <div className="mt-1 bg-destructive/10 p-2 rounded-xl">
+                      <AlertCircle className="h-4 w-4 text-destructive" />
+                    </div>
+                    <div className="space-y-1">
+                      <AlertTitle className="font-black text-[11px] uppercase tracking-[0.2em] text-destructive">Imbalanced Component Weights</AlertTitle>
+                      <AlertDescription className="text-[11px] font-medium opacity-70">
+                        {!isMidtermWeightValid && `Midterm summation: ${(midtermWeightTotal * 100).toFixed(0)}%. `}
+                        {!isFinalsWeightValid && `Finals summation: ${(finalsWeightTotal * 100).toFixed(0)}%. `}
+                        Total weights must equal 100% for accurate indexing.
+                      </AlertDescription>
+                    </div>
+                  </div>
+                </Alert>
+              )}
             </div>
 
             <Tabs value={periodTab} onValueChange={setPeriodTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1 rounded-2xl h-16 border border-primary/10 lg:max-w-sm shadow-inner">
-                <TabsTrigger value="midterm" className="rounded-xl text-[10px] font-black uppercase tracking-[0.2em] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all">Midterm Period</TabsTrigger>
-                <TabsTrigger value="finals" className="rounded-xl text-[10px] font-black uppercase tracking-[0.2em] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all">Finals Period</TabsTrigger>
-              </TabsList>
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-8 bg-primary/40 rounded-full" />
+                    <h1 className="text-3xl lg:text-5xl font-black tracking-tight text-foreground/90">{activeCourse.name}</h1>
+                  </div>
+                  <p className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.3em] ml-5">Active Calculation Environment</p>
+                </div>
+
+                <TabsList className="grid grid-cols-2 bg-muted/40 p-1.5 rounded-2xl h-16 border border-primary/5 w-full lg:w-[400px] shadow-inner">
+                  <TabsTrigger value="midterm" className="rounded-xl text-[10px] font-black uppercase tracking-[0.2em] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl transition-all duration-300">Midterm Period</TabsTrigger>
+                  <TabsTrigger value="finals" className="rounded-xl text-[10px] font-black uppercase tracking-[0.2em] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl transition-all duration-300">Finals Period</TabsTrigger>
+                </TabsList>
+              </div>
               
-              <div className="mt-12 lg:grid lg:grid-cols-[1fr_400px] lg:gap-16">
-                <div className="space-y-12">
-                  <TabsContent value="midterm" className="m-0 focus-visible:outline-none">
+              <div className="lg:grid lg:grid-cols-[1fr_420px] lg:gap-20">
+                <div className="space-y-16">
+                  <TabsContent value="midterm" className="m-0 focus-visible:outline-none animate-in fade-in slide-in-from-left-4 duration-500">
                     <GradingPeriod 
                       periodName="Midterm" 
                       components={activeCourse.midtermComponents} 
@@ -485,7 +446,7 @@ const ModernGradeCalculator = forwardRef<{ scrollToSettings: () => void }, {}>((
                       onShowCalc={() => setShowCalculations(!showCalculations)}
                     />
                   </TabsContent>
-                  <TabsContent value="finals" className="m-0 focus-visible:outline-none">
+                  <TabsContent value="finals" className="m-0 focus-visible:outline-none animate-in fade-in slide-in-from-left-4 duration-500">
                     <GradingPeriod 
                       periodName="Finals" 
                       components={activeCourse.finalsComponents} 
@@ -500,19 +461,19 @@ const ModernGradeCalculator = forwardRef<{ scrollToSettings: () => void }, {}>((
                   </TabsContent>
                 </div>
 
-                <div className="space-y-10">
-                  <section className="space-y-6">
+                <div className="space-y-12 mt-16 lg:mt-0">
+                  <section className="space-y-8">
                     <div className="flex items-center gap-3 px-2">
-                      <div className="w-1.5 h-6 bg-primary rounded-full shadow-sm" />
-                      <h3 className="font-black text-xs uppercase tracking-[0.2em] text-muted-foreground">Computation Preview</h3>
+                      <div className="w-1.5 h-6 bg-primary/20 rounded-full" />
+                      <h3 className="font-black text-xs uppercase tracking-[0.25em] text-muted-foreground/60">Computation Trace</h3>
                     </div>
                     
                     <Collapsible open={showCalculations} onOpenChange={setShowCalculations} className="w-full">
-                      <CollapsibleContent className="space-y-4 animate-accordion-down overflow-hidden">
-                        <div className="bg-primary/5 border border-primary/10 rounded-[2.5rem] p-8 lg:p-10 relative shadow-sm">
-                          <div className="flex items-center justify-between mb-8">
-                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary">Live Proof Engine</h3>
-                            <Button variant="ghost" size="icon" onClick={() => setShowCalculations(false)} className="rounded-full hover:bg-primary/10"><ChevronUp className="w-4 h-4 text-primary" /></Button>
+                      <CollapsibleContent className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
+                        <div className="bg-primary/[0.03] border border-primary/5 rounded-[3rem] p-8 lg:p-12 relative shadow-inner">
+                          <div className="flex items-center justify-between mb-10">
+                            <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/70">Mathematical Proof Engine</h3>
+                            <Button variant="ghost" size="icon" onClick={() => setShowCalculations(false)} className="rounded-full hover:bg-primary/5 active:scale-90"><ChevronUp className="w-4 h-4 text-primary/40" /></Button>
                           </div>
                           <CalculationPreview activeCourse={activeCourse} grades={{midterm: midtermGrade, finals: finalsGrade, finalGrade}} />
                         </div>
@@ -520,21 +481,86 @@ const ModernGradeCalculator = forwardRef<{ scrollToSettings: () => void }, {}>((
                     </Collapsible>
 
                     {!showCalculations && (
-                      <Card className="rounded-[2.5rem] border-primary/10 bg-muted/20 p-8 flex flex-col items-center justify-center text-center space-y-4 min-h-[200px]">
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                          <Calculator className="w-6 h-6 text-primary" />
+                      <Card className="rounded-[3rem] border-primary/5 bg-muted/[0.15] p-10 flex flex-col items-center justify-center text-center space-y-6 min-h-[320px] shadow-sm hover:shadow-md transition-shadow">
+                        <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center shadow-inner group transition-all active:scale-90">
+                          <Calculator className="w-7 h-7 text-primary/60 group-hover:scale-110 transition-transform" />
                         </div>
-                        <div className="space-y-1">
-                          <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Ready for analysis</h4>
-                          <p className="text-[10px] font-medium text-muted-foreground/60 max-w-[200px]">Click 'Show Calculations' to see the LaTeX breakdown of your grades.</p>
+                        <div className="space-y-2">
+                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Logic Extraction Ready</h4>
+                          <p className="text-[10px] font-medium text-muted-foreground/40 max-w-[240px] leading-relaxed">Unlock the LaTeX-powered calculation breakdown to verify your performance indexing.</p>
                         </div>
-                        <Button variant="ghost" className="text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 rounded-xl" onClick={() => setShowCalculations(true)}>Open Engine</Button>
+                        <Button 
+                          variant="ghost" 
+                          className="text-[10px] font-black uppercase tracking-[0.25em] text-primary/70 hover:bg-primary/5 rounded-2xl px-8 h-12 transition-all active:scale-95" 
+                          onClick={() => setShowCalculations(true)}
+                        >
+                          Extract Proof
+                        </Button>
                       </Card>
                     )}
                   </section>
                 </div>
               </div>
             </Tabs>
+
+            <AlertDialog>
+              <Drawer open={configOpen} onOpenChange={setConfigOpen}>
+                <DrawerContent className="rounded-t-[2.5rem] border-primary/10 h-[90vh] bg-background">
+                  <DrawerHeader><DrawerTitle className="text-center font-black uppercase tracking-[0.2em] text-xs text-muted-foreground mt-2">Configuration Settings</DrawerTitle></DrawerHeader>
+                  <ScrollArea className="p-8 h-full">
+                    <div className="max-w-md mx-auto space-y-12 pb-20">
+                      <div className="space-y-4">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Course Selection</Label>
+                        <CourseSelector courses={courses} activeCourseId={activeCourseId} onCourseSelect={(id) => { setActiveCourseIdState(id); setActiveCourseId(id); }} onCourseCreate={(c) => setCourses([...courses, c])} onCourseDelete={(id) => setCourses(courses.filter(c => c.id !== id))} onCourseUpdate={(c) => setCourses(courses.map(cur => cur.id === c.id ? c : cur))} />
+                      </div>
+
+                      <div className="space-y-4">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary px-1 text-center block">Target Grade %</Label>
+                        <div className="bg-primary/10 p-8 rounded-[2rem] border border-primary/20 text-center space-y-6 shadow-inner">
+                          <div className="text-6xl font-black text-primary tabular-nums tracking-tighter">{activeCourse.settings.targetGrade}%</div>
+                          <div className="flex items-center justify-center gap-8">
+                            <Button variant="outline" size="icon" className="rounded-full w-14 h-14 border-primary/20 bg-background hover:bg-primary/5 shadow-sm" onClick={() => updateCourse({...activeCourse, settings: {...activeCourse.settings, targetGrade: activeCourse.settings.targetGrade - 1}})}><Minus className="w-5 h-5 text-primary" /></Button>
+                            <Button variant="outline" size="icon" className="rounded-full w-14 h-14 border-primary/20 bg-background hover:bg-primary/5 shadow-sm" onClick={() => updateCourse({...activeCourse, settings: {...activeCourse.settings, targetGrade: activeCourse.settings.targetGrade + 1}})}><Plus className="w-5 h-5 text-primary" /></Button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-1">Period Balance</Label>
+                        <Card className="rounded-[2rem] border-primary/10 bg-muted/30 shadow-sm">
+                          <CardContent className="p-8 space-y-10">
+                            <div className="space-y-6">
+                              <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase tracking-widest text-primary">Midterm Contribution</span><span className="text-xs font-mono font-black">{Math.round(activeCourse.settings.midtermWeight * 100)}%</span></div>
+                              <Slider value={[activeCourse.settings.midtermWeight * 100]} max={100} min={0} step={5} onValueChange={(v) => handleWeightChange('midtermWeight', v[0])} className="py-2" />
+                              <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase tracking-widest text-primary">Finals Contribution</span><span className="text-xs font-mono font-black">{Math.round(activeCourse.settings.finalsWeight * 100)}%</span></div>
+                              <Slider value={[activeCourse.settings.finalsWeight * 100]} max={100} min={0} step={5} onValueChange={(v) => handleWeightChange('finalsWeight', v[0])} className="py-2" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" className="w-full h-16 rounded-2xl font-black uppercase tracking-widest text-[10px] gap-2 border-primary/10 hover:bg-destructive/10 hover:text-destructive transition-colors"><History className="w-4 h-4" /> Reset Course Logic</Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="rounded-[2rem] border-destructive/10">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="font-black text-destructive">Wipe All Data?</AlertDialogTitle>
+                            <AlertDialogDescription className="font-medium text-muted-foreground/80">
+                              This will delete ALL your current scores and restore the default subject registry (Structural Theory, CMAT, Diff Cal, Integral Cal, and Strema). This cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel className="rounded-xl text-[10px] font-black uppercase tracking-widest border-none hover:bg-muted shadow-none">Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleHardReset} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl font-black uppercase tracking-widest text-[10px] px-6 shadow-sm shadow-destructive/20 transition-all active:scale-95">Reset Registry</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </ScrollArea>
+                </DrawerContent>
+              </Drawer>
+            </AlertDialog>
           </div>
         </main>
       </ScrollArea>

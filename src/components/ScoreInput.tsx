@@ -44,7 +44,8 @@ const ScoreInput: React.FC<ScoreInputProps> = ({
   const handleMaxScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (onMaxScoreChange) {
       let value = e.target.value === "" ? null : Math.floor(parseFloat(e.target.value));
-      if (value !== null && value < minValue) value = minValue;
+      // Ensure max score is at least 1 to avoid division by zero
+      if (value !== null && value < 1) value = 1;
       onMaxScoreChange(value);
     }
   };

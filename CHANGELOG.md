@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.1.7 ]
+
+**⬩ whats new**
+
+- reorder subjects, add max score validation, and refine premium layout v2.5.0
+
+---
+
 ## [ v0.1.6 ]
 
 **⬩ bug fixes**
